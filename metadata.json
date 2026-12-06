@@ -1,0 +1,6 @@
+{
+  "name": "SawitNiaga - Order Minyak Goreng & Pantau Setoran",
+  "description": "Aplikasi order minyak goreng berbasis Python Flask HTML dan aplikasi Flutter Android untuk pantau orderan masuk, laporan orderan, dan menu setoran.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,254 @@
+{
+  "nextProductId": 8,
+  "nextOrderId": 5,
+  "nextItemId": 7,
+  "nextSetoranId": 3,
+  "nextNotifId": 3,
+  "products": [
+    {
+      "id": 1,
+      "sku": "MG-1L-PCH",
+      "name": "Minyak Goreng Sawit Refill",
+      "variant": "Pouch 1 Liter",
+      "liters": 1,
+      "price": 16500,
+      "stock": 320,
+      "category": "Eceran",
+      "image": "/src/assets/images/oil_pouch_1l_1796457530970.jpg",
+      "buy_price": 14500
+    },
+    {
+      "id": 2,
+      "sku": "MG-2L-BTL",
+      "name": "Minyak Goreng Keluarga",
+      "variant": "Botol 2 Liter",
+      "liters": 2,
+      "price": 32500,
+      "stock": 240,
+      "category": "Eceran",
+      "image": "/src/assets/images/oil_pouch_2l_1796457530953.jpg",
+      "buy_price": 28500
+    },
+    {
+      "id": 3,
+      "sku": "MG-5L-JRG",
+      "name": "Minyak Goreng Usaha",
+      "variant": "Jerigen 5 Liter",
+      "liters": 5,
+      "price": 79000,
+      "stock": 150,
+      "category": "UMKM",
+      "image": "/src/assets/images/oil_jerigen_5l_1796457531868.jpg",
+      "buy_price": 71000
+    },
+    {
+      "id": 4,
+      "sku": "MG-18L-JRG",
+      "name": "Minyak Goreng Industri",
+      "variant": "Jerigen 18 Liter",
+      "liters": 18,
+      "price": 275000,
+      "stock": 85,
+      "category": "Grosir",
+      "image": "/src/assets/images/oil_jerigen_18l_1796457533752.jpg",
+      "buy_price": 248000
+    },
+    {
+      "id": 5,
+      "sku": "MG-12L-KTN",
+      "name": "Karton Hemat Warung (12 x 1L)",
+      "variant": "1 Karton (12 Liter)",
+      "liters": 12,
+      "price": 192000,
+      "stock": 90,
+      "category": "Grosir",
+      "image": "/src/assets/images/oil_pouch_1l_1796457530970.jpg",
+      "buy_price": 172000
+    },
+    {
+      "id": 6,
+      "sku": "MG-12B-KTN",
+      "name": "Karton Keluarga (6 x 2L)",
+      "variant": "1 Karton (12 Liter)",
+      "liters": 12,
+      "price": 189000,
+      "stock": 75,
+      "category": "Grosir",
+      "image": "/src/assets/images/oil_pouch_2l_1796457530953.jpg",
+      "buy_price": 169000
+    }
+  ],
+  "orders": [
+    {
+      "id": 4,
+      "order_code": "ORD-261205-A9F2",
+      "customer_name": "Koperasi Makmur Jaya",
+      "store_name": "Toko Sembako Makmur",
+      "phone": "085611223344",
+      "address": "Pasar Baru Blok C-12, Bandung",
+      "payment_method": "COD",
+      "notes": "Antar ke pintu gudang belakang",
+      "total_liters": 23,
+      "total_amount": 367000,
+      "status": "baru",
+      "created_at": "2026-12-05T07:44:56.068Z",
+      "items": [
+        {
+          "id": 5,
+          "product_id": 3,
+          "product_name": "Minyak Goreng Usaha (Jerigen 5 Liter)",
+          "qty": 3,
+          "unit_price": 79000,
+          "liters_per_unit": 5,
+          "subtotal": 237000,
+          "unit_buy_price": 71000,
+          "buy_subtotal": 213000
+        },
+        {
+          "id": 6,
+          "product_id": 2,
+          "product_name": "Minyak Goreng Keluarga (Botol 2 Liter)",
+          "qty": 4,
+          "unit_price": 32500,
+          "liters_per_unit": 2,
+          "subtotal": 130000,
+          "unit_buy_price": 28500,
+          "buy_subtotal": 114000
+        }
+      ],
+      "total_buy_amount": 327000
+    },
+    {
+      "id": 3,
+      "order_code": "ORD-261205-K41B",
+      "customer_name": "Bapak Hendra Wijaya",
+      "store_name": "RM Padang Sederhana",
+      "phone": "081398765432",
+      "address": "Jl. Sudirman No. 45, Bandung",
+      "payment_method": "Transfer Bank",
+      "notes": "Titip ke kasir dapur",
+      "total_liters": 36,
+      "total_amount": 550000,
+      "status": "dikirim",
+      "created_at": "2026-12-05T06:07:56.068Z",
+      "items": [
+        {
+          "id": 4,
+          "product_id": 4,
+          "product_name": "Minyak Goreng Industri (Jerigen 18 Liter)",
+          "qty": 2,
+          "unit_price": 275000,
+          "liters_per_unit": 18,
+          "subtotal": 550000,
+          "unit_buy_price": 248000,
+          "buy_subtotal": 496000
+        }
+      ],
+      "total_buy_amount": 496000
+    },
+    {
+      "id": 2,
+      "order_code": "ORD-261205-C20E",
+      "customer_name": "Ibu Sari Rahmawati",
+      "store_name": "Warung Berkah",
+      "phone": "081234567890",
+      "address": "Jl. Merdeka No. 18, Bandung",
+      "payment_method": "COD",
+      "notes": "Kirim sebelum jam 10 pagi",
+      "total_liters": 24,
+      "total_amount": 381000,
+      "status": "selesai",
+      "created_at": "2026-12-05T02:42:56.068Z",
+      "items": [
+        {
+          "id": 2,
+          "product_id": 5,
+          "product_name": "Karton Hemat Warung (12 x 1L)",
+          "qty": 1,
+          "unit_price": 192000,
+          "liters_per_unit": 12,
+          "subtotal": 192000,
+          "unit_buy_price": 172000,
+          "buy_subtotal": 172000
+        },
+        {
+          "id": 3,
+          "product_id": 6,
+          "product_name": "Karton Keluarga (6 x 2L)",
+          "qty": 1,
+          "unit_price": 189000,
+          "liters_per_unit": 12,
+          "subtotal": 189000,
+          "unit_buy_price": 169000,
+          "buy_subtotal": 169000
+        }
+      ],
+      "total_buy_amount": 341000
+    },
+    {
+      "id": 1,
+      "order_code": "ORD-261204-R81M",
+      "customer_name": "Pak Agus Santoso",
+      "store_name": "Ayam Goreng Karawaci",
+      "phone": "081776543210",
+      "address": "Jl. Buah Batu No. 102, Bandung",
+      "payment_method": "QRIS",
+      "notes": "",
+      "total_liters": 36,
+      "total_amount": 550000,
+      "status": "selesai",
+      "created_at": "2026-12-04T04:02:56.068Z",
+      "items": [
+        {
+          "id": 1,
+          "product_id": 4,
+          "product_name": "Minyak Goreng Industri (Jerigen 18 Liter)",
+          "qty": 2,
+          "unit_price": 275000,
+          "liters_per_unit": 18,
+          "subtotal": 550000,
+          "unit_buy_price": 248000,
+          "buy_subtotal": 496000
+        }
+      ],
+      "total_buy_amount": 496000
+    }
+  ],
+  "setoran": [
+    {
+      "id": 2,
+      "deposit_code": "STR-261205-7B2C",
+      "deposit_date": "2026-12-05",
+      "amount": 381000,
+      "method": "Transfer BCA",
+      "depositor_name": "Rudi Hartono (Kurir 1)",
+      "reference_no": "BCA-882910",
+      "notes": "Setoran COD Warung Berkah",
+      "status": "menunggu",
+      "created_at": "2026-12-05T05:02:56.068Z"
+    },
+    {
+      "id": 1,
+      "deposit_code": "STR-261204-1A9D",
+      "deposit_date": "2026-12-04",
+      "amount": 550000,
+      "method": "QRIS",
+      "depositor_name": "Dian Pratama (Kurir 2)",
+      "reference_no": "QRIS-440219",
+      "notes": "Setoran QRIS Ayam Goreng Karawaci",
+      "status": "terverifikasi",
+      "created_at": "2026-12-04T07:02:56.068Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": 1,
+      "title": "Order Baru ORD-261205-A9F2",
+      "message": "Koperasi Makmur Jaya memesan 23 Liter (Rp 367.000)",
+      "type": "order_baru",
+      "ref_code": "ORD-261205-A9F2",
+      "is_read": false,
+      "created_at": "2026-12-05T08:55:48.254Z"
+    }
+  ]
+}
