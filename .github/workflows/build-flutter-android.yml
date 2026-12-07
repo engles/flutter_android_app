@@ -11,7 +11,7 @@ on:
   pull_request:
     branches: [ main, master ]
     paths:
-      - 'flutter_android_app/**'
+      - 'flutter_android_app/flutter_android_app**'
   workflow_dispatch:
     inputs:
       api_base_url:
