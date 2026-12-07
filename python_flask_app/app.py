@@ -6,22 +6,15 @@ from flask import Flask, render_template, request, redirect, url_for, jsonify, g
 from flask_cors import CORS
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-try:
-    from dotenv import load_dotenv
-except ImportError:
-    load_dotenv = None
-
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-if load_dotenv is not None:
-    load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 DB_PATH = os.environ.get("SAWITNIAGA_DB_PATH") or os.path.join(BASE_DIR, "sawitniaga.db")
 os.makedirs(os.path.dirname(DB_PATH) or BASE_DIR, exist_ok=True)
 
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
-app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY", "sawitniaga-dev-secret-2026")
-CORS(app, resources={r"/api/*": {"origins": os.environ.get("CORS_ORIGINS", "*")}})
+app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or "sawitniaga-secret-2026"
+CORS(app, resources={r"/api/*": {"origins": os.environ.get("CORS_ORIGINS") or "*"}})
 
 _db_initialized = False
 

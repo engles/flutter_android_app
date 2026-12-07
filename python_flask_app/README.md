@@ -29,9 +29,8 @@ Proyek ini sudah dikonfigurasi untuk berjalan langsung di **PythonAnywhere** mel
      ```bash
      unzip python_flask_app.zip -d ~
      cd ~/python_flask_app
-     cp .env.example .env
      ```
-   - Edit `.env` dan sesuaikan `USERNAME_ANDA` serta `FLASK_SECRET_KEY`.
+   - Tidak perlu file `.env` — database SQLite (`sawitniaga.db`), CORS, dan konfigurasi default langsung aktif otomatis.
 2. **Buat Virtual Environment & Install Dependensi**
    Di Bash console PythonAnywhere:
    ```bash
