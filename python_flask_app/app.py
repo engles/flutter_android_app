@@ -4,19 +4,38 @@ import uuid
 from datetime import datetime, timedelta
 from flask import Flask, render_template, request, redirect, url_for, jsonify, g
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-DB_PATH = os.path.join(BASE_DIR, "sawitniaga.db")
+if load_dotenv is not None:
+    load_dotenv(os.path.join(BASE_DIR, ".env"))
 
-app = Flask(__name__)
+DB_PATH = os.environ.get("SAWITNIAGA_DB_PATH") or os.path.join(BASE_DIR, "sawitniaga.db")
+os.makedirs(os.path.dirname(DB_PATH) or BASE_DIR, exist_ok=True)
+
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY", "sawitniaga-dev-secret-2026")
-CORS(app)
+CORS(app, resources={r"/api/*": {"origins": os.environ.get("CORS_ORIGINS", "*")}})
+
+_db_initialized = False
+
+
+def _connect_sqlite():
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 15000")
+    return conn
 
 
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH)
-        g.db.row_factory = sqlite3.Row
+        g.db = _connect_sqlite()
     return g.db
 
 
@@ -28,8 +47,9 @@ def close_db(exception=None):
 
 
 def init_db():
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
+    global _db_initialized
+    db = _connect_sqlite()
+    db.execute("PRAGMA journal_mode = WAL")
     cur = db.cursor()
 
     cur.executescript(
@@ -179,6 +199,13 @@ def init_db():
 
     db.commit()
     db.close()
+    _db_initialized = True
+
+
+@app.before_request
+def ensure_db_ready():
+    if not _db_initialized:
+        init_db()
 
 
 def format_rupiah(value):
@@ -688,6 +715,13 @@ def api_notifications_read_one(notif_id):
     return jsonify({"ok": True})
 
 
+@app.route("/health", methods=["GET"])
+def health_check():
+    return jsonify({"status": "ok", "service": "sawitniaga-flask", "db": os.path.basename(DB_PATH)})
+
+
 if __name__ == "__main__":
     init_db()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "0") == "1"
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=debug_mode)

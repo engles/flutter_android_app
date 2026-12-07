@@ -391,7 +391,16 @@ function collectProjectFiles(dirPath: string, rootDir: string, project: 'flask' 
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   let files: SourceFileEntry[] = [];
   for (const entry of entries) {
-    if (entry.name === '__pycache__' || entry.name.endsWith('.pyc')) continue;
+    if (
+      entry.name === '__pycache__' ||
+      entry.name === '.env' ||
+      entry.name.endsWith('.pyc') ||
+      entry.name.endsWith('.db') ||
+      entry.name.endsWith('.db-wal') ||
+      entry.name.endsWith('.db-shm')
+    ) {
+      continue;
+    }
     const full = path.join(dirPath, entry.name);
     if (entry.isDirectory()) {
       files = files.concat(collectProjectFiles(full, rootDir, project));

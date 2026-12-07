@@ -1,0 +1,104 @@
+name: Build Flutter Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'flutter_android_app/**'
+      - '.github/workflows/build-flutter-android.yml'
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'flutter_android_app/**'
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'URL server Python Flask / PythonAnywhere (opsional)'
+        required: false
+        default: ''
+      build_aab:
+        description: 'Sekaligus build Android App Bundle (.aab) untuk Play Store'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  build-android:
+    name: Build SawitNiaga Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_android_app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Siapkan Android Gradle & Desugaring
+        run: python3 tool/prepare_android.py
+
+      - name: Install dependensi Flutter
+        run: flutter pub get
+
+      - name: Analisis kode Dart
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build Android APK (Release)
+        env:
+          INPUT_URL: ${{ github.event.inputs.api_base_url }}
+          VAR_URL: ${{ vars.FLASK_API_URL }}
+        run: |
+          API_URL="${INPUT_URL:-$VAR_URL}"
+          if [ -n "$API_URL" ]; then
+            flutter build apk --release --dart-define=API_BASE_URL="$API_URL"
+          else
+            flutter build apk --release
+          fi
+
+      - name: Build Android App Bundle (Opsional)
+        if: ${{ github.event.inputs.build_aab == true }}
+        env:
+          INPUT_URL: ${{ github.event.inputs.api_base_url }}
+          VAR_URL: ${{ vars.FLASK_API_URL }}
+        run: |
+          API_URL="${INPUT_URL:-$VAR_URL}"
+          if [ -n "$API_URL" ]; then
+            flutter build appbundle --release --dart-define=API_BASE_URL="$API_URL"
+          else
+            flutter build appbundle --release
+          fi
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sawitniaga-admin-apk
+          path: flutter_android_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload App Bundle Artifact
+        if: ${{ github.event.inputs.build_aab == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sawitniaga-admin-aab
+          path: flutter_android_app/build/app/outputs/bundle/release/app-release.aab
+
+      - name: Publish Release saat push tag v*
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: flutter_android_app/build/app/outputs/flutter-apk/app-release.apk

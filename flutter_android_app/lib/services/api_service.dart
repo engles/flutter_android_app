@@ -3,11 +3,20 @@ import 'package:http/http.dart' as http;
 import '../models/models.dart';
 
 class ApiService {
+  static const String _envBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:5000',
+  );
+
   // Default emulator Android ke Flask localhost: http://10.0.2.2:5000
-  // Ganti dengan URL server atau IP LAN perangkat Anda via tombol Pengaturan Server
+  // Bisa di-override saat build APK via --dart-define=API_BASE_URL=https://username.pythonanywhere.com
+  // atau diubah langsung di aplikasi lewat tombol Pengaturan Server
   String baseUrl;
 
-  ApiService({this.baseUrl = 'http://10.0.2.2:5000'});
+  ApiService({String? baseUrl})
+      : baseUrl = (baseUrl != null && baseUrl.isNotEmpty)
+            ? baseUrl
+            : (_envBaseUrl.isNotEmpty ? _envBaseUrl : 'http://10.0.2.2:5000');
 
   Future<List<Order>> fetchOrders({String status = 'semua'}) async {
     final uri = Uri.parse('$baseUrl/api/orders?status=$status');
