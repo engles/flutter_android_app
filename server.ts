@@ -319,7 +319,18 @@ function readStore(): StoreSchema {
     return initial;
   }
   const raw = fs.readFileSync(STORE_PATH, 'utf-8');
-  const parsed = JSON.parse(raw) as Partial<StoreSchema>;
+  let parsed: Partial<StoreSchema>;
+  try {
+    if (!raw.trim()) {
+      throw new Error('Empty store.json');
+    }
+    parsed = JSON.parse(raw) as Partial<StoreSchema>;
+  } catch (err) {
+    console.warn('Recovering invalid store.json with initial store:', err);
+    const initial = createInitialStore();
+    writeStore(initial);
+    return initial;
+  }
   const products: Product[] = (parsed.products || []).map((p) => {
     const fallbackBuy = SEED_BUY_PRICE_BY_SKU[p.sku] ?? Math.round(p.price * 0.88);
     return {
@@ -383,7 +394,9 @@ function writeStore(store: StoreSchema): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf-8');
+  const tmpPath = `${STORE_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
+  fs.renameSync(tmpPath, STORE_PATH);
 }
 
 function collectProjectFiles(dirPath: string, rootDir: string, project: 'flask' | 'flutter'): SourceFileEntry[] {
@@ -906,27 +919,58 @@ async function startServer() {
     res.json([...flaskFiles, ...flutterFiles]);
   });
 
-  app.get('/api/download/:project', async (req, res) => {
-    const project = req.params.project;
-    if (project !== 'flask' && project !== 'flutter') {
-      return res.status(400).json({ error: 'Invalid project type' });
-    }
-
-    const folderName = project === 'flask' ? 'python_flask_app' : 'flutter_android_app';
-    const rootDir = path.join(__dirname, folderName);
-    const files = collectProjectFiles(rootDir, rootDir, project);
-
-    const zip = new JSZip();
-    const rootFolder = zip.folder(folderName);
-    for (const file of files) {
-      rootFolder?.file(file.path, file.content);
-    }
-
-    const buffer = await zip.generateAsync({ type: 'nodebuffer' });
-    res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', `attachment; filename="${folderName}.zip"`);
-    return res.send(buffer);
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
   });
+
+  app.get('/api/download/:project', async (req, res, next) => {
+    try {
+      const project = req.params.project;
+      if (project !== 'flask' && project !== 'flutter') {
+        return res.status(400).json({ error: 'Invalid project type' });
+      }
+
+      const folderName = project === 'flask' ? 'python_flask_app' : 'flutter_android_app';
+      const rootDir = path.join(__dirname, folderName);
+      const files = collectProjectFiles(rootDir, rootDir, project);
+
+      const zip = new JSZip();
+      const rootFolder = zip.folder(folderName);
+      for (const file of files) {
+        rootFolder?.file(file.path, file.content);
+      }
+
+      const buffer = await zip.generateAsync({ type: 'nodebuffer' });
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${folderName}.zip"`);
+      return res.send(buffer);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // Ensure unmatched /api/* endpoints always return JSON instead of SPA HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint API tidak ditemukan' });
+  });
+
+  // Ensure API errors always return JSON instead of HTML error pages
+  app.use(
+    '/api',
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction
+    ) => {
+      console.error('API Error:', err);
+      const message =
+        err instanceof Error ? err.message : 'Terjadi kesalahan internal pada server';
+      if (!res.headersSent) {
+        res.status(500).json({ error: message });
+      }
+    }
+  );
 
   // ==================== VITE / STATIC SERVING ====================
 

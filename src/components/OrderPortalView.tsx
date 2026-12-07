@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Droplets, Minus, Plus, Search, ShoppingBag, CheckCircle2 } from 'lucide-react';
 import type { Order, Product } from '../types';
 import { formatDateTime, formatRupiah, ORDER_STATUS_META } from '../utils/format';
+import { fetchJson } from '../utils/api';
 
 interface OrderPortalViewProps {
   products: Product[];
@@ -65,7 +66,7 @@ export const OrderPortalView: React.FC<OrderPortalViewProps> = ({ products, onOr
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', {
+      const data = await fetchJson<Order>('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -78,10 +79,6 @@ export const OrderPortalView: React.FC<OrderPortalViewProps> = ({ products, onOr
           items: selectedItems.map((i) => ({ product_id: i.product.id, qty: i.qty })),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Gagal mengirim order');
-      }
       setCreatedOrder(data);
       setQuantities({});
       setCustomerName('');
@@ -105,11 +102,7 @@ export const OrderPortalView: React.FC<OrderPortalViewProps> = ({ products, onOr
     setTrackError(null);
     setTrackedOrder(null);
     try {
-      const res = await fetch(`/api/orders/track/${encodeURIComponent(clean)}`);
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Order tidak ditemukan');
-      }
+      const data = await fetchJson<Order>(`/api/orders/track/${encodeURIComponent(clean)}`);
       setTrackedOrder(data);
     } catch (err) {
       setTrackError(err instanceof Error ? err.message : 'Order tidak ditemukan');

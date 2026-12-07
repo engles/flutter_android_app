@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Download, FileCode2, FolderOpen } from 'lucide-react';
 import type { SourceFileEntry } from '../types';
+import { fetchJson } from '../utils/api';
 
 export const SourceCodeView: React.FC = () => {
   const [files, setFiles] = useState<SourceFileEntry[]>([]);
@@ -8,18 +9,28 @@ export const SourceCodeView: React.FC = () => {
   const [selectedPath, setSelectedPath] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadSources = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await fetchJson<SourceFileEntry[]>('/api/sources');
+      setFiles(data);
+      const firstFlask = data.find((f) => f.project === 'flask');
+      if (firstFlask) setSelectedPath(firstFlask.path);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : 'Gagal memuat daftar file kode sumber.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch('/api/sources')
-      .then((res) => res.json())
-      .then((data: SourceFileEntry[]) => {
-        setFiles(data);
-        const firstFlask = data.find((f) => f.project === 'flask');
-        if (firstFlask) setSelectedPath(firstFlask.path);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+    void loadSources();
+  }, [loadSources]);
 
   const projectFiles = files.filter((f) => f.project === project);
   const activeFile =
@@ -92,6 +103,17 @@ export const SourceCodeView: React.FC = () => {
       {loading ? (
         <div className="bg-white border border-stone-200 rounded-2xl p-12 text-center text-sm text-stone-500">
           Memuat daftar file kode sumber...
+        </div>
+      ) : loadError ? (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-8 text-center space-y-3">
+          <p className="text-sm text-red-800">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void loadSources()}
+            className="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold rounded-xl"
+          >
+            Muat Ulang Kode Sumber
+          </button>
         </div>
       ) : (
         <div className="grid lg:grid-cols-12 bg-white border border-stone-200 rounded-2xl overflow-hidden min-h-[560px]">

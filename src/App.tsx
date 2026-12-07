@@ -3,6 +3,7 @@ import { OrderPortalView } from './components/OrderPortalView';
 import { FlutterMonitorView } from './components/FlutterMonitorView';
 import { ReportsSetoranView } from './components/ReportsSetoranView';
 import { SourceCodeView } from './components/SourceCodeView';
+import { fetchJson } from './utils/api';
 import type {
   AppNotification,
   Order,
@@ -23,58 +24,76 @@ export default function App() {
   const [setoranList, setSetoranList] = useState<Setoran[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
 
-  const loadAll = useCallback(async (periodOverride?: string) => {
-    const activePeriod = periodOverride ?? reportPeriod;
-    try {
-      const [prodRes, ordRes, repRes, setRes, notifRes] = await Promise.all([
-        fetch('/api/products'),
-        fetch('/api/orders'),
-        fetch(`/api/reports?period=${encodeURIComponent(activePeriod)}`),
-        fetch('/api/setoran'),
-        fetch('/api/notifications'),
-      ]);
-      const [prodData, ordData, repData, setData, notifData] = await Promise.all([
-        prodRes.json(),
-        ordRes.json(),
-        repRes.json(),
-        setRes.json(),
-        notifRes.json(),
-      ]);
-      setProducts(prodData);
-      setOrders(ordData);
-      setReport(repData);
-      setSetoranList(setData);
-      setNotifications(notifData);
-    } finally {
-      setLoading(false);
-    }
-  }, [reportPeriod]);
+  const loadAll = useCallback(
+    async (periodOverride?: string, attempt = 0) => {
+      const activePeriod = periodOverride ?? reportPeriod;
+      try {
+        const [prodData, ordData, repData, setData, notifData] = await Promise.all([
+          fetchJson<Product[]>('/api/products'),
+          fetchJson<Order[]>('/api/orders'),
+          fetchJson<OrderReport>(`/api/reports?period=${encodeURIComponent(activePeriod)}`),
+          fetchJson<Setoran[]>('/api/setoran'),
+          fetchJson<AppNotification[]>('/api/notifications'),
+        ]);
+        setProducts(prodData);
+        setOrders(ordData);
+        setReport(repData);
+        setSetoranList(setData);
+        setNotifications(notifData);
+        setApiError(null);
+      } catch (err) {
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          return loadAll(activePeriod, 1);
+        }
+        setApiError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat data dari server. Silakan muat ulang.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [reportPeriod]
+  );
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
     const timer = setInterval(() => {
-      loadAll();
+      void loadAll();
     }, 10000);
     return () => clearInterval(timer);
   }, [loadAll]);
+
+  const runMutation = async (url: string, init?: RequestInit) => {
+    try {
+      await fetchJson(url, init);
+      setApiError(null);
+      await loadAll();
+    } catch (err) {
+      setApiError(
+        err instanceof Error ? err.message : 'Gagal memproses permintaan ke server.'
+      );
+    }
+  };
 
   const handleOrderCreated = async () => {
     await loadAll();
   };
 
   const handleUpdateOrderStatus = async (orderId: number, status: OrderStatus) => {
-    await fetch(`/api/orders/${orderId}/status`, {
+    await runMutation(`/api/orders/${orderId}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     });
-    await loadAll();
   };
 
   const handleDeleteAllOrders = async () => {
-    await fetch('/api/orders', { method: 'DELETE' });
-    await loadAll();
+    await runMutation('/api/orders', { method: 'DELETE' });
   };
 
   const handleCreateSetoran = async (payload: {
@@ -85,27 +104,23 @@ export default function App() {
     reference_no: string;
     notes: string;
   }) => {
-    await fetch('/api/setoran', {
+    await runMutation('/api/setoran', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    await loadAll();
   };
 
   const handleVerifySetoran = async (setoranId: number) => {
-    await fetch(`/api/setoran/${setoranId}/verify`, { method: 'PATCH' });
-    await loadAll();
+    await runMutation(`/api/setoran/${setoranId}/verify`, { method: 'PATCH' });
   };
 
   const handleDeleteSetoran = async (setoranId: number) => {
-    await fetch(`/api/setoran/${setoranId}`, { method: 'DELETE' });
-    await loadAll();
+    await runMutation(`/api/setoran/${setoranId}`, { method: 'DELETE' });
   };
 
   const handleClearSetoran = async () => {
-    await fetch('/api/setoran', { method: 'DELETE' });
-    await loadAll();
+    await runMutation('/api/setoran', { method: 'DELETE' });
   };
 
   const handleCreateProduct = async (payload: {
@@ -119,12 +134,11 @@ export default function App() {
     category: 'Eceran' | 'UMKM' | 'Grosir';
     image: string;
   }) => {
-    await fetch('/api/products', {
+    await runMutation('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    await loadAll();
   };
 
   const handleUpdateProduct = async (
@@ -141,32 +155,27 @@ export default function App() {
       image: string;
     }
   ) => {
-    await fetch(`/api/products/${productId}`, {
+    await runMutation(`/api/products/${productId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    await loadAll();
   };
 
   const handleDeleteProduct = async (productId: number) => {
-    await fetch(`/api/products/${productId}`, { method: 'DELETE' });
-    await loadAll();
+    await runMutation(`/api/products/${productId}`, { method: 'DELETE' });
   };
 
   const handleDeleteAllProducts = async () => {
-    await fetch('/api/products', { method: 'DELETE' });
-    await loadAll();
+    await runMutation('/api/products', { method: 'DELETE' });
   };
 
   const handleMarkAllNotificationsRead = async () => {
-    await fetch('/api/notifications/read-all', { method: 'PATCH' });
-    await loadAll();
+    await runMutation('/api/notifications/read-all', { method: 'PATCH' });
   };
 
   const handleMarkNotificationRead = async (id: number) => {
-    await fetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
-    await loadAll();
+    await runMutation(`/api/notifications/${id}/read`, { method: 'PATCH' });
   };
 
   const handleChangePeriod = async (nextPeriod: string) => {
@@ -257,6 +266,31 @@ export default function App() {
       </div>
 
       <main className="flex-1 max-w-[1360px] w-full mx-auto px-6 py-8 sm:py-10">
+        {apiError && (
+          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex flex-wrap items-center justify-between gap-3 text-sm text-red-800">
+            <span>{apiError}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  void loadAll(undefined, 1);
+                }}
+                className="px-3 py-1.5 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold rounded-lg"
+              >
+                Muat Ulang
+              </button>
+              <button
+                type="button"
+                onClick={() => setApiError(null)}
+                className="px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 rounded-lg"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        )}
+
         {loading ? (
           <div className="space-y-6">
             <div className="h-64 bg-white border border-stone-200 rounded-2xl animate-pulse" />
