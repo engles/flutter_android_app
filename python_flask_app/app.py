@@ -534,6 +534,39 @@ def api_orders():
     row = db.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
     return jsonify(serialize_order(db, row)), 201
 
+@app.route("/api/orders/<int:order_id>", methods=["DELETE"])
+def api_delete_order(order_id):
+    db = get_db()
+    row = db.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    if not row:
+        return jsonify({"error": "Order tidak ditemukan"}), 404
+
+    restore_stock = request.args.get("restore_stock", "false").lower() in ("1", "true", "yes")
+    if restore_stock and row["status"] != "dibatalkan":
+        items = db.execute(
+            "SELECT product_id, qty FROM order_items WHERE order_id = ?",
+            (order_id,),
+        ).fetchall()
+        for item in items:
+            db.execute(
+                "UPDATE products SET stock = stock + ? WHERE id = ?",
+                (item["qty"], item["product_id"]),
+            )
+
+    db.execute("DELETE FROM order_items WHERE order_id = ?", (order_id,))
+    db.execute(
+        "DELETE FROM notifications WHERE notif_type = 'order_baru' AND ref_code = ?",
+        (row["order_code"],),
+    )
+    db.execute("DELETE FROM orders WHERE id = ?", (order_id,))
+    db.commit()
+
+    return jsonify({
+        "ok": True,
+        "message": f"Order {row['order_code']} berhasil dihapus",
+        "deleted_id": order_id,
+        "stock_restored": restore_stock and row["status"] != "dibatalkan",
+    }), 200
 
 @app.route("/api/orders/<int:order_id>/status", methods=["PATCH", "PUT"])
 def api_update_order_status(order_id):
